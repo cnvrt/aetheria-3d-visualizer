@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AETHERIA // 3D Audio Visualizer</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#050712" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <div id="canvas-container"></div>
+
+      <!-- Top-left minimal telemetry HUD -->
+      <header id="telemetry-hud" class="hud-layer">
+        <div class="brand-row">
+          <span class="brand-dot"></span>
+          <span class="brand-title">AETHERIA</span>
+          <span class="brand-divider">//</span>
+          <span id="section-badge" class="section-badge" data-section="standby">STANDBY</span>
+          <span id="bpm-readout" class="mono-pill">126 BPM</span>
+        </div>
+        <div class="band-meters" aria-hidden="true">
+          <div class="meter-item">
+            <span class="meter-label">BASS</span>
+            <div class="meter-track"><div id="meter-bass" class="meter-fill bass"></div></div>
+          </div>
+          <div class="meter-item">
+            <span class="meter-label">MID</span>
+            <div class="meter-track"><div id="meter-mid" class="meter-fill mid"></div></div>
+          </div>
+          <div class="meter-item">
+            <span class="meter-label">HIGH</span>
+            <div class="meter-track"><div id="meter-high" class="meter-fill high"></div></div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Top-right quick status / error toast -->
+      <div id="status-toast" class="status-toast hidden" role="status"></div>
+
+      <!-- Initial non-blocking launch overlay over live animated 3D scene -->
+      <section id="launch-overlay" class="launch-overlay">
+        <div class="launch-card">
+          <p class="launch-kicker">NEXT-GEN FESTIVAL STAGE EXPERIENCE</p>
+          <h1 class="launch-title">AETHERIA</h1>
+          <p class="launch-subtitle">
+            Real-time 3D circular spectrum, GPU particle vortex, volumetric lighting &amp; bass shockwaves
+          </p>
+          <div class="launch-actions">
+            <button id="btn-launch-synth" class="btn-primary-glow" type="button">
+              <span class="btn-icon">▶</span>
+              <span>LAUNCH LIVE SET</span>
+            </button>
+            <button id="btn-launch-tab" class="btn-secondary-pill" type="button">
+              TAB AUDIO (YOUTUBE)
+            </button>
+            <button id="btn-launch-url" class="btn-secondary-pill" type="button">
+              AUDIO URL
+            </button>
+            <button id="btn-launch-midi" class="btn-secondary-pill" type="button">
+              MIDI PLAYER
+            </button>
+            <button id="btn-launch-file" class="btn-secondary-pill" type="button">
+              UPLOAD AUDIO
+            </button>
+            <button id="btn-launch-mic" class="btn-secondary-pill" type="button">
+              LIVE MIC
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom floating obsidian-glass control dock -->
+      <footer id="control-dock" class="hud-layer control-dock">
+        <div class="dock-left">
+          <button id="btn-play-pause" class="icon-btn primary-circle" type="button" title="Play / Pause (Space)" aria-label="Play or Pause">
+            <span id="play-icon">▶</span>
+          </button>
+
+          <div class="source-tabs" role="tablist" aria-label="Audio Source">
+            <button id="tab-synth" class="source-tab active" type="button" data-source="synth">LIVE SET</button>
+            <button id="tab-tab" class="source-tab" type="button" data-source="tab" title="Capture YouTube / Spotify / Browser Tab Audio">TAB</button>
+            <button id="tab-url" class="source-tab" type="button" data-source="url" title="Stream Direct Audio URL">URL</button>
+            <button id="tab-midi" class="source-tab" type="button" data-source="midi" title="SpessaSynth MIDI Player">MIDI</button>
+            <button id="tab-mic" class="source-tab" type="button" data-source="mic">MIC</button>
+          </div>
+
+          <button id="btn-upload-trigger" class="dock-pill-btn" type="button" title="Load Audio File">
+            + AUDIO
+          </button>
+        </div>
+
+        <div class="dock-center">
+          <div class="track-meta">
+            <span id="track-name" class="track-name">AETHERIA // LIVE SET</span>
+            <span id="track-time" class="track-time">LIVE SYNTH</span>
+          </div>
+          <div id="seek-bar" class="seek-bar" role="slider" aria-label="Track progress" tabindex="0">
+            <div id="seek-fill" class="seek-fill"></div>
+          </div>
+        </div>
+
+        <div class="dock-right">
+          <div class="volume-group" title="Volume">
+            <span class="vol-icon">🔊</span>
+            <input id="volume-slider" class="range-slider vol-slider" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+          </div>
+
+          <button id="btn-visual-mode" class="dock-pill-btn active" type="button" title="Switch 3D Visual Mode (V)">
+            NEON CROWN
+          </button>
+
+          <button id="btn-camera-mode" class="dock-pill-btn active" type="button" title="Toggle Auto Camera / Free Orbit (C)">
+            AUTO CAM
+          </button>
+
+          <button id="btn-settings" class="icon-btn" type="button" title="Visual Settings" aria-label="Visual Settings">
+            ⚙
+          </button>
+
+          <button id="btn-fullscreen" class="icon-btn" type="button" title="Fullscreen (F)" aria-label="Fullscreen">
+            ⛶
+          </button>
+
+          <button id="btn-hide-hud" class="icon-btn" type="button" title="Hide Interface (H)" aria-label="Hide Interface">
+            ◉
+          </button>
+        </div>
+
+        <!-- Settings Popover -->
+        <div id="settings-popover" class="settings-popover hidden" role="dialog" aria-label="Visualizer Settings">
+          <div class="setting-group">
+            <span class="setting-label">3D VISUAL MODE</span>
+            <div class="visual-grid">
+              <button class="visual-btn active" type="button" data-visual="crown">NEON CROWN</button>
+              <button class="visual-btn" type="button" data-visual="mesh-sphere">MESH SPHERE</button>
+              <button class="visual-btn" type="button" data-visual="tunnel">HYPER TUNNEL</button>
+              <button class="visual-btn" type="button" data-visual="cyberwave">CYBER WAVE</button>
+              <button class="visual-btn" type="button" data-visual="vishnu">COSMIC VISHNU</button>
+              <button class="visual-btn" type="button" data-visual="mecha">MECHA WARRIOR</button>
+              <button class="visual-btn" type="button" data-visual="dancer">DANCER GIRL</button>
+            </div>
+          </div>
+
+          <div id="mecha-anim-group" class="setting-group hidden">
+            <span id="mecha-anim-label" class="setting-label">MECHA ANIMATION</span>
+            <div class="mecha-dropdown">
+              <button
+                id="mecha-anim-trigger"
+                class="mecha-trigger"
+                type="button"
+                aria-expanded="false"
+                aria-haspopup="listbox"
+              >
+                <span class="mecha-trigger-left">
+                  <span class="anim-dot"></span>
+                  <span id="mecha-anim-current">AUTO MUSIC SYNC</span>
+                </span>
+                <span class="mecha-trigger-right">
+                  <span id="mecha-anim-badge" class="anim-tag sync">SYNC</span>
+                  <span class="mecha-chevron">▾</span>
+                </span>
+              </button>
+
+              <div id="mecha-anim-menu" class="mecha-anim-menu hidden" role="listbox" aria-label="Mecha Warrior Animation">
+                <button class="mecha-anim-option active" type="button" role="option" data-anim="auto" data-cat="sync" data-chars="mecha,dancer">
+                  <span class="anim-opt-name">AUTO MUSIC SYNC</span>
+                  <span class="anim-tag sync">SYNC</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Boom_Dance" data-cat="dance" data-chars="mecha,dancer">
+                  <span class="anim-opt-name">Boom Dance</span>
+                  <span class="anim-tag dance">DANCE</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="All_Night_Dance" data-cat="dance" data-chars="mecha,dancer">
+                  <span class="anim-opt-name">All Night Dance</span>
+                  <span class="anim-tag dance">DANCE</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="You_Groove" data-cat="dance" data-chars="mecha,dancer">
+                  <span class="anim-opt-name">You Groove</span>
+                  <span class="anim-tag dance">DANCE</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Proc_Bounce" data-cat="beat" data-chars="mecha">
+                  <span class="anim-opt-name">Bounce Groove</span>
+                  <span class="anim-tag beat">BEAT</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Proc_ArmPump" data-cat="beat" data-chars="mecha">
+                  <span class="anim-opt-name">Arm Pump</span>
+                  <span class="anim-tag beat">BEAT</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Proc_HeadBang" data-cat="beat" data-chars="mecha">
+                  <span class="anim-opt-name">Head Bang</span>
+                  <span class="anim-tag beat">BEAT</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Proc_Robot" data-cat="beat" data-chars="mecha">
+                  <span class="anim-opt-name">Robot Pop</span>
+                  <span class="anim-tag beat">BEAT</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Proc_Jump" data-cat="beat" data-chars="mecha">
+                  <span class="anim-opt-name">Jump Hype</span>
+                  <span class="anim-tag beat">BEAT</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Proc_ClapStep" data-cat="beat" data-chars="mecha">
+                  <span class="anim-opt-name">Side Step Clap</span>
+                  <span class="anim-tag beat">BEAT</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Proc_Shuffle" data-cat="beat" data-chars="mecha">
+                  <span class="anim-opt-name">Shuffle</span>
+                  <span class="anim-tag beat">BEAT</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Agree_Gesture" data-cat="action" data-chars="dancer">
+                  <span class="anim-opt-name">Agree Gesture</span>
+                  <span class="anim-tag action">ACTION</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Alert" data-cat="stance" data-chars="dancer">
+                  <span class="anim-opt-name">Alert</span>
+                  <span class="anim-tag stance">STANCE</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Walking_Woman" data-cat="move" data-chars="dancer">
+                  <span class="anim-opt-name">Catwalk</span>
+                  <span class="anim-tag move">MOVE</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Running" data-cat="move" data-chars="dancer">
+                  <span class="anim-opt-name">Running</span>
+                  <span class="anim-tag move">MOVE</span>
+                </button>
+                <button class="mecha-anim-option" type="button" role="option" data-anim="Walking" data-cat="move" data-chars="dancer">
+                  <span class="anim-opt-name">Walking</span>
+                  <span class="anim-tag move">MOVE</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">COLOR THEME</span>
+            <div class="palette-grid">
+              <button class="palette-btn active" type="button" data-palette="neon-pulse" title="Neon Pulse">
+                <span class="swatch neon-pulse"></span>NEON
+              </button>
+              <button class="palette-btn" type="button" data-palette="cyber-cyan" title="Cyber Cyan">
+                <span class="swatch cyber-cyan"></span>CYAN
+              </button>
+              <button class="palette-btn" type="button" data-palette="ultraviolet" title="Ultraviolet">
+                <span class="swatch ultraviolet"></span>ULTRA
+              </button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-header">
+              <span class="setting-label">RENDER QUALITY</span>
+              <span id="quality-badge" class="mono-small">AUTO · HIGH</span>
+            </div>
+            <div class="quality-row">
+              <button class="quality-btn active" type="button" data-quality="auto">AUTO</button>
+              <button class="quality-btn" type="button" data-quality="perf">SMOOTH</button>
+              <button class="quality-btn" type="button" data-quality="high">HIGH</button>
+              <button class="quality-btn" type="button" data-quality="ultra">ULTRA</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="setting-header">
+              <span class="setting-label">BLOOM &amp; LENS FX</span>
+              <span id="fx-value" class="mono-small">100%</span>
+            </div>
+            <input id="fx-slider" class="range-slider" type="range" min="0.4" max="1.6" step="0.05" value="1.0" aria-label="Bloom and Lens FX Intensity" />
+          </div>
+
+          <div class="shortcut-hints">
+            <span><kbd>Space</kbd> Play</span>
+            <span><kbd>V</kbd> Visual</span>
+            <span><kbd>C</kbd> Camera</span>
+            <span><kbd>F</kbd> Fullscreen</span>
+            <span><kbd>H</kbd> Hide UI</span>
+          </div>
+        </div>
+
+        <!-- Direct Audio URL & YouTube Tab Guide Popover -->
+        <div id="url-popover" class="url-popover hidden" role="dialog" aria-label="Load Audio URL">
+          <span class="setting-label">DIRECT AUDIO / STREAM URL</span>
+          <form id="url-form" class="url-form">
+            <input
+              id="url-input"
+              class="url-input"
+              type="url"
+              placeholder="https://example.com/music.mp3"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="btn-load-url" class="url-load-btn" type="submit">LOAD</button>
+          </form>
+          <p class="url-hint">
+            Works with direct CORS-enabled MP3/WAV/OGG streams. For <strong>YouTube or Spotify</strong>, play the video in another tab and use Tab Audio:
+          </p>
+          <button id="btn-popover-tab-audio" class="url-tab-cta" type="button">
+            CAPTURE YOUTUBE / TAB AUDIO
+          </button>
+        </div>
+
+        <!-- SpessaSynth MIDI Player Popover -->
+        <div id="midi-popover" class="midi-popover hidden" role="dialog" aria-label="SpessaSynth MIDI Player">
+          <div class="setting-header">
+            <span class="setting-label">SPESSA MIDI SYNTH</span>
+            <a
+              class="midi-credit"
+              href="https://spessasus.github.io/SpessaSynth/"
+              target="_blank"
+              rel="noopener"
+            >SpessaSynth</a>
+          </div>
+
+          <div class="midi-file-row">
+            <button id="btn-midi-upload" class="midi-action-btn primary" type="button">
+              UPLOAD MIDI (.MID)
+            </button>
+            <button id="btn-sf-upload" class="midi-action-btn" type="button" title="Optional SF2 / SF3 / DLS SoundFont">
+              + SOUNDFONT
+            </button>
+          </div>
+
+          <form id="midi-url-form" class="url-form">
+            <input
+              id="midi-url-input"
+              class="url-input"
+              type="url"
+              placeholder="Paste direct MIDI URL (.mid)"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="btn-midi-load-url" class="url-load-btn" type="submit">LOAD</button>
+          </form>
+
+          <div id="midi-status" class="midi-status">Ready. Upload MIDI or paste a URL.</div>
+
+          <div class="midi-transport">
+            <button id="btn-midi-stop" class="icon-btn" type="button" title="Stop MIDI" disabled>■</button>
+            <button id="btn-midi-play" class="icon-btn primary-circle" type="button" title="Play / Pause MIDI" disabled>▶</button>
+            <button id="btn-midi-restart" class="icon-btn" type="button" title="Restart MIDI" disabled>↻</button>
+          </div>
+        </div>
+      </footer>
+
+      <!-- Hidden file inputs -->
+      <input id="audio-file-input" type="file" accept="audio/*" hidden />
+      <input id="midi-file-input" type="file" accept=".mid,.midi,.rmi,.xmf" hidden />
+      <input id="sf-file-input" type="file" accept=".sf2,.sf3,.sfogg,.dls" hidden />
+
+      <!-- Drag and Drop Overlay -->
+      <div id="drop-overlay" class="drop-overlay hidden">
+        <div class="drop-box">
+          <div class="drop-ring"></div>
+          <p class="drop-title">DROP AUDIO OR MIDI TO VISUALIZE</p>
+          <p class="drop-sub">MP3, WAV, FLAC, OGG, M4A, MIDI (.mid), SOUNDFONT (.sf2)</p>
+        </div>
+      </div>
+
+      <!-- Subtle floating restore pill when UI is hidden -->
+      <button id="hud-restore-pill" class="hud-restore-pill hidden" type="button" title="Show HUD (H)">
+        SHOW HUD (H)
+      </button>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
